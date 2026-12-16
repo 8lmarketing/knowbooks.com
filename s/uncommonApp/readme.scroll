@@ -1,5 +1,5 @@
 title uncommonApp — one application for every accelerator
-description Fill out one form to apply to the top startup accelerators in the world. Edit it as a form or as one plain-text Scroll document. Everything lives in the URL, so share the link to collaborate.
+description Fill out one form to apply to the top startup accelerators in the world. Edit it as a form or as one plain-text Scroll document. Answers stay in this browser. Sharing a link that contains them is opt-in.
 keywords accelerator application, Y Combinator, Techstars, 500 Global, Antler, Entrepreneur First, Blue Startups, Elemental, startup, one textarea, Scroll
 baseUrl https://knowbooks.com/s/uncommonApp/
 canonicalUrl https://knowbooks.com/s/uncommonApp/
@@ -8,6 +8,19 @@ favicon favicon.svg
 permalink index.html
 htmlLang en
 buildHtml
+
+// Opens the document head before metaTags so a referrer policy is the first head element.
+// metaTags does not emit one. The second head start tag is ignored by the HTML parser.
+referrerMetaParser
+ extends abstractScrollParser
+ cueFromId
+ boolean noSnippet true
+ javascript
+  buildHtml() {
+   return "<head>\n<meta name=\"referrer\" content=\"no-referrer\">"
+  }
+
+referrerMeta
 metaTags
 
 import uncommonApp.scroll
@@ -33,8 +46,17 @@ header
    id scrollMode
   button HTML
    id htmlMode
-  button Copy link
+  button Share link
    id copyLink
+   title This link contains your answers
+  button Export
+   id exportAnswers
+   title Download every answer, including answers hidden by the filter
+  button Import
+   id importAnswers
+   title Read answers from a .scroll file
+  button Clear saved answers
+   id clearAnswers
   button Submit
    id submit
    addClass on
@@ -49,7 +71,7 @@ main
    target _blank
    rel noopener
    addClass video
-  For uncommon people: rare outliers who think they can lead. 59 questions, merged from the 30 top accelerators and funding programs in the world. Type as a form or as one plain-text Scroll document. Every keystroke is saved in the URL, so send the link to a cofounder and edit together.
+  For uncommon people: rare outliers who think they can lead. 59 questions, merged from the 30 top accelerators and funding programs in the world. Type as a form or as one plain-text Scroll document. Every keystroke is saved in this browser. A share link is opt-in, and it is the only link that contains your answers.
  div
   id classic
  textarea
@@ -59,7 +81,7 @@ main
  article
   id htmlView
 
-<dialog id="mail"><button id="closeMail">×</button><h2>Paste into your email</h2><label>BCC <button data-copy="bcc">Copy</button></label><input id="bcc" readonly><label>Subject <button data-copy="subject">Copy</button></label><input id="subject" readonly><label>Body <button data-copy="body">Copy</button></label><textarea id="body" readonly></textarea><p><a id="mailto">Open in my email app ↗</a></p></dialog>
+<dialog id="mail"><button id="closeMail">×</button><h2>Paste into your email</h2><label class="checkline"><input type="checkbox" id="includeLink"> Include a link that contains the answers</label><label>BCC <button data-copy="bcc">Copy</button></label><input id="bcc" readonly><label>Subject <button data-copy="subject">Copy</button></label><input id="subject" readonly><label>Body <button data-copy="body">Copy</button></label><textarea id="body" readonly></textarea><p><a id="mailto">Open in my email app ↗</a></p></dialog>
 
 aside
  id sidebar
@@ -92,9 +114,10 @@ css
  :root{--sage:#596d5f;--gold:#d9bc78;--ink:#1d2620;--paper:#f7f4ec;--line:#e2dccb}
  *{box-sizing:border-box}
  body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
- header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 24px;background:var(--sage);z-index:2}
+ header{position:sticky;top:0;display:flex;flex-wrap:wrap;row-gap:8px;justify-content:space-between;align-items:center;padding:12px 24px;background:var(--sage);z-index:2}
  .mark{color:#fff;text-decoration:none;font:600 22px Georgia,serif}.mark b{color:var(--gold)}
- nav button{font:inherit;font-size:14px;border:1px solid var(--gold);background:none;color:#fff;border-radius:99px;padding:5px 14px;margin-left:6px;cursor:pointer}
+ nav{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:100%}
+ nav button{font:inherit;font-size:14px;border:1px solid var(--gold);background:none;color:#fff;border-radius:99px;padding:5px 14px;margin-left:0;cursor:pointer}
  nav button.on{background:var(--gold);color:var(--ink)}
  main{max-width:760px;margin:0 auto;padding:24px}
  h1{font:600 40px/1.1 Georgia,serif;color:var(--sage);margin:24px 0 8px}
@@ -116,6 +139,7 @@ css
  #accelerators input[type=checkbox]{width:auto;margin:0;accent-color:var(--sage);cursor:pointer}#accelerators tr.off td:not(:first-child){opacity:.45}
  dialog{max-width:720px;width:92vw;border:0;border-radius:16px;padding:24px;background:var(--paper)}dialog::backdrop{background:#0006}
  dialog label button,#closeMail{font-size:12px;border:1px solid var(--sage);background:none;border-radius:99px;padding:2px 10px;cursor:pointer}#closeMail{float:right;font-size:18px}
+ #mail .checkline{font-weight:400;margin-top:4px}#mail .checkline input{width:auto;margin:0 8px 0 0;vertical-align:-2px}
  #body{min-height:40vh;font:14px/1.5 ui-monospace,Menlo,monospace}
  .hype{font:italic 600 15px/1.8 Georgia,serif;color:var(--sage);margin:0 0 14px;white-space:normal}.hype i{color:var(--gold);font-style:normal;margin:0 10px}.hype a{color:inherit;text-decoration:none;border-bottom:1px solid var(--gold)}
  .video{display:inline-block;margin:0 0 12px;color:var(--sage);font-weight:600;text-decoration:none;border-bottom:2px solid var(--gold)}
@@ -150,7 +174,7 @@ css
  #sidebar #accelerators tr[data-acc-row]:hover{background:rgba(89,109,95,.09)}
  html.is-narrow #sidebar{width:min(var(--sidebarWidth),100vw);box-shadow:12px 0 40px rgba(0,0,0,.18);z-index:4}
  html.is-narrow header{flex-wrap:wrap;row-gap:8px;padding:10px 14px}
- html.is-narrow nav button{margin-left:4px;padding:5px 10px}
+ html.is-narrow nav button{padding:5px 10px}
  html.is-narrow #sidebar #accelerators td:nth-child(2){white-space:normal}
  html.is-narrow #sidebar #accelerators .subline{white-space:normal;margin-left:0}
  html.is-narrow #sidebar #accelerators .progName{white-space:nowrap}
@@ -173,7 +197,9 @@ script
  const $ = id => document.getElementById(id)
  let data = {}
  // Filter: which accelerators are checked in the sidebar table. Unchecked ones drop out, and questions
- // none of the checked accelerators ask are hidden. Saved in the URL as ?filter=only:yc,blue or ?filter=not:thiel.
+ // none of the checked accelerators ask are hidden. The address bar keeps only this filter
+ // (?filter=only:yc,blue or ?filter=not:thiel). Answers stay in this browser. A share link is opt-in
+ // and is the only URL that contains answers.
  const accIds = accelerators.map(a => a.id)
  let checked = new Set(accIds)
  const isShown = q => q.askedBy.split(" ").some(id => checked.has(id))
@@ -190,16 +216,64 @@ script
   if (!off.length) return ""
   return on.length < off.length ? "only:" + on.join(",") : "not:" + off.join(",")
  }
+ // shareUrl() is only used when someone opts in to a link that contains the answers.
  const shareUrl = (d = data) => {
   const qs = toPatch(d), f = filterValue(), base = location.origin + location.pathname
   const query = [qs && qs.length <= 1500 ? qs : "", f ? "filter=" + f : ""].filter(Boolean).join("&")
   return base + (query ? "?" + query : "") + (qs.length > 1500 ? "#" + qs : "")
+ }
+ // The address bar is the page path plus ?filter=, never the answers.
+ const cleanUrl = () => {
+  const f = filterValue()
+  return location.pathname + (f ? "?filter=" + f : "")
  }
  // Answers come from the hash if it has any, else from the query. filter is not an answer.
  const answersFromUrl = () => {
   const strip = s => s.replace(/^[?#]/, "").split("&").filter(r => r && r.split("=")[0] !== "filter").join("&")
   const hash = strip(location.hash)
   return fromPatch(hash || strip(location.search))
+ }
+ const hashAnswers = () => {
+  const stripped = location.hash.replace(/^#/, "").split("&").filter(r => r && r.split("=")[0] !== "filter").join("&")
+  if (!stripped) return null
+  const parsed = fromPatch(stripped)
+  return hasDraft(parsed) ? parsed : null
+ }
+ // Browser storage, with an in-memory copy when storage is unavailable (file://, private mode).
+ const ANSWERS_KEY = "uncommonApp-answers"
+ let memoryDraft = null
+ const filled = d => Object.fromEntries(Object.entries(d || {}).filter(([, v]) => v))
+ const hasDraft = d => Object.values(d || {}).some(Boolean)
+ const draftKey = d => JSON.stringify(Object.entries(filled(d)).sort((a, b) => a[0].localeCompare(b[0])))
+ const draftsDiffer = (a, b) => draftKey(a) !== draftKey(b)
+ const persistAnswers = () => {
+  const snapshot = filled(data)
+  try {
+   if (hasDraft(snapshot)) localStorage.setItem(ANSWERS_KEY, JSON.stringify(snapshot))
+   else localStorage.removeItem(ANSWERS_KEY)
+   memoryDraft = null
+  } catch (e) {
+   memoryDraft = hasDraft(snapshot) ? snapshot : null
+  }
+ }
+ const loadSaved = () => {
+  if (memoryDraft) return { ...memoryDraft }
+  try {
+   const raw = localStorage.getItem(ANSWERS_KEY)
+   if (!raw) return {}
+   const parsed = JSON.parse(raw)
+   return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}
+  } catch (e) {
+   return {}
+  }
+ }
+ // Old links still carry answers. Import them, and ask before replacing a different saved draft.
+ const takeAnswers = incoming => {
+  const saved = loadSaved()
+  if (hasDraft(saved) && draftsDiffer(saved, incoming)) {
+   if (!confirm("This browser already has saved answers. Replace them with the answers from this link?")) return saved
+  }
+  return incoming
  }
  // Clauses are separated by ; so more can be added later. only:/include: keep just those ids, not:/exclude: drop them.
  const readFilter = () => {
@@ -221,7 +295,7 @@ script
  }
  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
  const toHtml = d => shownQuestions().filter(q => d[q.id]).map(q => "<section><h2>" + esc(q.ask) + "</h2>" + d[q.id].split("\n").map(line => "<p>" + linkify(esc(line)) + "</p>").join("") + "</section>").join("")
- const toScroll = d => shownQuestions().filter(q => d[q.id]).map(q => q.field === "text" ? q.id + "\n " + d[q.id].replace(/\n/g, "\n ") : q.id + " " + d[q.id]).join("\n")
+ const toScroll = (d, list = shownQuestions()) => list.filter(q => d[q.id]).map(q => q.field === "text" ? q.id + "\n " + d[q.id].replace(/\n/g, "\n ") : q.id + " " + d[q.id]).join("\n")
  const fromScroll = s => {
   const d = {}
   let key
@@ -236,7 +310,8 @@ script
   questions.forEach(q => $("row-" + q.id).hidden = !isShown(q))
   if (source !== "scroll") $("particles").value = toScroll(data)
   $("htmlView").innerHTML = toHtml(data)
-  history.replaceState(null, "", shareUrl())
+  persistAnswers()
+  try { history.replaceState(null, "", cleanUrl()) } catch (e) {}
   const all = checked.size === accIds.length
   $("accelerators").innerHTML = "<tr><th><input type=checkbox id=checkAll title='Check or uncheck all' aria-label='Check or uncheck all'" + (all ? " checked" : "") + "></th><th>Program</th><th title='Questions answered'>Answered</th></tr>" + accelerators.map(a => {
    const asked = questions.filter(q => q.askedBy.split(" ").includes(a.id))
@@ -283,7 +358,52 @@ script
  $("formMode").onclick = () => mode("form")
  $("scrollMode").onclick = () => mode("scroll")
  $("htmlMode").onclick = () => mode("html")
- $("copyLink").onclick = () => navigator.clipboard.writeText(shareUrl()).then(() => $("copyLink").textContent = "Copied!")
+ $("copyLink").onclick = () => {
+  if (!confirm("This link contains your answers. Anyone with the link can read them.")) return
+  const url = shareUrl()
+  const done = () => { $("copyLink").textContent = "Copied!" }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(() => window.prompt("This link contains your answers.", url))
+  else window.prompt("This link contains your answers.", url)
+ }
+ $("exportAnswers").onclick = () => {
+  const text = toScroll(data, questions)
+  const blob = new Blob([text ? text + "\n" : ""], { type: "text/plain;charset=utf-8" })
+  const a = document.createElement("a")
+  const url = URL.createObjectURL(blob)
+  a.href = url
+  a.download = "uncommonApp-answers.scroll"
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+ }
+ const importFile = document.createElement("input")
+ importFile.type = "file"
+ importFile.id = "importFile"
+ importFile.accept = ".scroll,text/plain"
+ importFile.hidden = true
+ importFile.addEventListener("change", () => {
+  const file = importFile.files && importFile.files[0]
+  importFile.value = ""
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = () => {
+   const next = fromScroll(String(reader.result || ""))
+   if (hasDraft(data) && draftsDiffer(data, next) && !confirm("Replace your saved answers with the answers from this file?")) return
+   data = next
+   render()
+  }
+  reader.readAsText(file)
+ })
+ document.body.appendChild(importFile)
+ $("importAnswers").onclick = () => importFile.click()
+ $("clearAnswers").onclick = () => {
+  if (!confirm("Clear saved answers from this browser?")) return
+  data = {}
+  memoryDraft = null
+  try { localStorage.removeItem(ANSWERS_KEY) } catch (e) {}
+  render()
+ }
  // Sidebar: opens by default on desktop, remembers open/closed in localStorage. Phone-width screens always start closed.
  const SIDEBAR_KEY = "uncommonApp-sidebarOpen"
  const isNarrow = () => window.innerWidth < 720
@@ -312,17 +432,36 @@ script
   document.documentElement.style.setProperty("--headerHeight", document.querySelector("header").offsetHeight + "px")
  })
  document.documentElement.style.setProperty("--headerHeight", document.querySelector("header").offsetHeight + "px")
- data = answersFromUrl()
+ if (!document.querySelector('meta[name="referrer"]')) {
+  const meta = document.createElement("meta")
+  meta.name = "referrer"
+  meta.content = "no-referrer"
+  document.head.prepend(meta)
+ }
  readFilter()
+ const fromUrl = answersFromUrl()
+ data = hasDraft(fromUrl) ? takeAnswers(fromUrl) : loadSaved()
  render()
- window.addEventListener("hashchange", () => { data = answersFromUrl(); readFilter(); render() })
- $("submit").onclick = () => {
+ window.addEventListener("hashchange", () => {
+  const incoming = hashAnswers()
+  if (!incoming) return
+  data = takeAnswers(incoming)
+  render()
+ })
+ const fillMail = () => {
   $("bcc").value = accelerators.filter(a => checked.has(a.id)).map(a => a.applyEmail).join(", ")
   $("subject").value = "Application for " + (data.company || "")
-  $("body").value = "Made with uncommonApp: " + shareUrl() + "\n\n" + shownQuestions().filter(q => data[q.id]).map(q => "## " + q.ask + "\n\n" + data[q.id]).join("\n\n")
+  const answers = shownQuestions().filter(q => data[q.id]).map(q => "## " + q.ask + "\n\n" + data[q.id]).join("\n\n")
+  const link = $("includeLink").checked ? "Made with uncommonApp: " + shareUrl() + "\n\n" : "Made with uncommonApp.\n\n"
+  $("body").value = link + answers
   $("mailto").href = "mailto:?bcc=" + encodeURIComponent($("bcc").value) + "&subject=" + encodeURIComponent($("subject").value) + "&body=" + encodeURIComponent($("body").value)
+ }
+ $("submit").onclick = () => {
+  $("includeLink").checked = false
+  fillMail()
   $("mail").showModal()
  }
+ $("includeLink").addEventListener("change", fillMail)
  $("closeMail").onclick = () => $("mail").close()
  $("mail").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => navigator.clipboard.writeText($(b.dataset.copy).value).then(() => b.textContent = "Copied!"))
 
